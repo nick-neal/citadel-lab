@@ -1,0 +1,6 @@
+---
+- name: Configure AD
+  hosts: domain_controllers
+  become: true
+  roles:
+    - init-ad
