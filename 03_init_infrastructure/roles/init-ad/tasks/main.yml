@@ -64,7 +64,7 @@
     name: "{{ item.split('.')[0] }}"
     zone: "{{ ad_dns_domain_name }}"
     type: A
-    value: "{{ hostvars[item]['ansible_default_ipv4']['address'] }}"
+    value: "{{ hostvars[item].ansible_host }}"
     ttl: 300
     state: present
   loop: "{{ groups['all'] }}"
