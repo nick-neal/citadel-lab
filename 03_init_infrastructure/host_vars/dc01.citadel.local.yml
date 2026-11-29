@@ -1,0 +1,9 @@
+ad_dns_domain_name: ://citadel.local
+ad_domain_netbios_name: CITADEL
+ad_level_mode: Win2016
+
+# DNS related
+ad_install_dns: true
+ad_subnets: # used to create reverse lookup zones
+  - 10.100.0.0/24
+  - 172.20.0.0/24

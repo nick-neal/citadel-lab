@@ -1,0 +1,69 @@
+---
+- name: Generate and read dsrm password
+  ansible.builtin.set_fact:
+    dsrm_password: "{{ lookup('ansible.builtin.password', lookup('env', 'HOME') + '/.citadel-creds/dsrm_pass.txt', length=24, chars=['ascii_letters', 'digits']) }}"
+
+- name: Generate and read 'Domain Admin' password
+  ansible.builtin.set_fact:
+    domain_admin_password: "{{ lookup('ansible.builtin.password', lookup('env', 'HOME') + '/.citadel-creds/domain_admin_pass.txt', length=24, chars=['ascii_letters', 'digits']) }}"
+
+- name: Install AD DS & Deploy Forest
+  microsoft.ad.domain:
+    dns_domain_name: "{{ ad_dns_domain_name }}"
+    domain_netbios_name: "{{ ad_domain_netbios_name }}"
+    safe_mode_password: "{{ dsrm_password }}"
+    domain_mode: "{{ ad_level_mode }}"
+    forest_mode: "{{ ad_level_mode }}"
+    install_dns: "{{ ad_install_dns }}"
+    reboot: true
+  register: ad_install_result
+
+- name: Set Domain Administrator password
+  microsoft.ad.user:
+    name: Administrator
+    password: "{{ domain_admin_password }}"
+    update_password: always
+    password_never_expires: true
+
+- name: Create AD-integrated forward lookup zone
+  ansible.windows.win_dns_zone:
+    name: "{{ ad_dns_domain_name }}"
+    type: primary
+    replication: forest       # Options: forest, domain, legacy, none
+    dynamic_update: secure    # Options: secure, none, nonsecureandsecure
+    state: present
+  when: ad_install_dns
+
+- name: Create AD-integrated reverse lookup zones
+  ansible.windows.win_dns_zone:
+    name: "{{ item | ansible.utils.ipaddr('revdns') | regex_replace('^0\\.', '') }}"
+    type: primary
+    replication: forest
+    dynamic_update: secure
+    state: present
+  loop: "{{ ad_subnets }}"
+  when: ad_install_dns
+
+- name: Configure a conditional forwarder
+  ansible.windows.win_dns_zone:
+    name: partner.example.org
+    type: forwarder
+    dns_servers:
+      - 8.8.8.8
+      - 8.8.4.4
+    forwarder_timeout: 5
+    state: present
+  when: ad_install_dns
+
+- name: Add host A records to the AD DNS zone
+  ansible.windows.win_dns_record:
+    name: "{{ item.split('.')[0] }}"
+    zone: "{{ ad_dns_domain_name }}"
+    type: A
+    value: "{{ hostvars[item]['ansible_default_ipv4']['address'] }}"
+    ttl: 300
+    state: present
+  loop: "{{ groups['all'] }}"
+  when: ad_install_dns
+
+

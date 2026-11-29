@@ -85,12 +85,12 @@ resource "proxmox_cloned_vm" "elk" {
 
   cpu = {
     sockets = 1
-    cores   = 1
+    cores   = 2
     type    = "x86-64-v2-AES"
   }
 
   memory = {
-    size = 2048
+    size = 4096
   }
 
   disk = {
