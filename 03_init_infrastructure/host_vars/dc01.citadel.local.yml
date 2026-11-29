@@ -1,6 +1,6 @@
-ad_dns_domain_name: ://citadel.local
+ad_dns_domain_name: citadel.local
 ad_domain_netbios_name: CITADEL
-ad_level_mode: Win2016
+ad_level_mode: WinThreshold
 
 # DNS related
 ad_install_dns: true

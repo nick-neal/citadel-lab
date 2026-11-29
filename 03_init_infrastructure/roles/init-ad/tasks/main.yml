@@ -24,19 +24,23 @@
     password: "{{ domain_admin_password }}"
     update_password: always
     password_never_expires: true
+  register: admin_pw
+  retries: 10
+  delay: 30
+  until: admin_pw is succeeded
 
 - name: Create AD-integrated forward lookup zone
   ansible.windows.win_dns_zone:
     name: "{{ ad_dns_domain_name }}"
     type: primary
-    replication: forest       # Options: forest, domain, legacy, none
+    replication: domain       # Options: forest, domain, legacy, none
     dynamic_update: secure    # Options: secure, none, nonsecureandsecure
     state: present
   when: ad_install_dns
 
 - name: Create AD-integrated reverse lookup zones
   ansible.windows.win_dns_zone:
-    name: "{{ item | ansible.utils.ipaddr('revdns') | regex_replace('^0\\.', '') }}"
+    name: "{{ item | ansible.utils.ipaddr('revdns') | regex_replace('^0\\.', '') | regex_replace('\\.$', '') }}"
     type: primary
     replication: forest
     dynamic_update: secure

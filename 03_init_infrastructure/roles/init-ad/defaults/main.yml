@@ -1,7 +1,7 @@
 ---
-ad_dns_domain_name: ://example.com
+ad_dns_domain_name: example.com
 ad_domain_netbios_name: CORP
-ad_level_mode: Win2016
+ad_level_mode: WinThreshold
 
 # DNS related
 ad_install_dns: true
