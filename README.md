@@ -51,7 +51,7 @@ qm set 9000 --agent enabled=1
 qm disk resize 9000 scsi0 20G
 qm template 9000
 
-qm set 9000 --ciuser root --sshkeys ~/.ssh/ansible_key.pub --ipconfig0 ip=dhcp --agent enabled=1
+qm set 9000 --ciuser root --sshkeys ~/.ssh/ansible.pub --ipconfig0 ip=dhcp --agent enabled=1
 ```
 
 ## change proxmox template back to VM

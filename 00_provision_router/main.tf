@@ -29,7 +29,7 @@ resource "proxmox_cloned_vm" "gw01" {
 
   cpu = {
     sockets = 1
-    cores   = 1
+    cores   = 2
   }
 
   memory = {
