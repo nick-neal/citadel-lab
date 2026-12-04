@@ -1,3 +1,4 @@
 - import_playbook: win_set_hostname.yml
 - import_playbook: elk.yml
 - import_playbook: init_ad.yml
+- import_playbook: join_win_ad.yml
