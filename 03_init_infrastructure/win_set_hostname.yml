@@ -7,6 +7,10 @@
     reboot_after_rename: true
 
   tasks:
+    - name: Generate and read 'Local Admin' password
+      ansible.builtin.set_fact:
+        local_admin_password: "{{ lookup('ansible.builtin.password', lookup('env', 'HOME') + '/.citadel-creds/local_admin_pass.txt', length=24, chars=['ascii_letters', 'digits']) }}"
+
     - name: Change hostname
       ansible.windows.win_hostname:
         name: "{{ inventory_hostname_short }}"
@@ -26,3 +30,11 @@
       when:
         - rename_result.reboot_required
         - not (reboot_after_rename | bool)
+
+    - name: Update local Administrator password
+      ansible.windows.win_user:
+        name: Administrator
+        password: "{{ local_admin_password }}"
+        update_password: always
+        state: present
+      no_log: true

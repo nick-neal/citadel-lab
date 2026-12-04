@@ -42,7 +42,7 @@ apt install -y libguestfs-tools
 wget https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img
 virt-customize -a noble-server-cloudimg-amd64.img --install qemu-guest-agent --truncate /etc/machine-id
 qm create 9000 --name "ubuntu-2404-cloudinit" --memory 2048 --cores 2 --net0 virtio,bridge=vmbr1,tag=10
-qm importdisk 9000 noble-server-cloudimg-amd64.img local-lvm
+qm importdisk 9000 noble-server-cloudimg-amd64.img SSD
 qm set 9000 --scsihw virtio-scsi-pci --scsi0 SSD:vm-9000-disk-0,discard=on 
 qm set 9000 --ide2 local-lvm:cloudinit
 qm set 9000 --boot c --bootdisk scsi0
