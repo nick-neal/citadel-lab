@@ -36,6 +36,14 @@ resource "proxmox_cloned_vm" "dc01" {
         full = true
     }
 
+    disk = {
+      scsi0 = {
+        datastore_id = "SSD"
+        size_gb      = 80
+        discard      = "on"
+      }
+    }
+
     network = {
         net0 = {
             bridge = "vmbr1"
@@ -62,6 +70,14 @@ resource "proxmox_cloned_vm" "db01" {
     clone = {
         source_vm_id = var.server_2022_template_id
         full = true
+    }
+
+    disk = {
+      scsi0 = {
+        datastore_id = "SSD"
+        size_gb      = 100
+        discard      = "on"
+      }
     }
 
     network = {
@@ -95,7 +111,7 @@ resource "proxmox_cloned_vm" "elk" {
 
   disk = {
     scsi0 = {
-      datastore_id = "local-lvm"
+      datastore_id = "SSD"
       size_gb      = 60
       discard      = "on"
     }
