@@ -38,7 +38,7 @@ resource "proxmox_cloned_vm" "gw01" {
 
   disk = {
     scsi0 = {
-      datastore_id = "local-lvm"
+      datastore_id = "SSD"
       size_gb      = 32
       discard      = "on"
     }
