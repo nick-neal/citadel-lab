@@ -1,0 +1,15 @@
+ad_domain: citadel.local
+ad_join_user: "administrator@{{ ad_domain }}"
+
+# Leave empty ("") to use the default Computers container.
+ad_ou_path: "OU=Computers,DC=citadel,DC=local"
+
+# Optional: rename the computer as part of the join. Leave empty to keep the current name.
+ad_new_hostname: ""
+
+# Point the NICs at your domain controllers before joining.
+# Set ad_set_dns: false if DHCP already hands out the right DNS servers.
+ad_set_dns: false
+ad_dns_servers:
+  - 10.100.0.2
+ad_dns_adapters: "*"   # "*" = all adapters, or a list such as ["Ethernet0"]

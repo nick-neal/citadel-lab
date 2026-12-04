@@ -1,0 +1,6 @@
+---
+- name: Join Windows hosts to Active Directory
+  hosts: windows:!domain_controllers
+  roles:
+    - win-ad
+

@@ -1,0 +1,3 @@
+ad_domain: citadel.local
+ad_join_user: "administrator@{{ ad_domain }}"
+ad_ou_path: "OU=Windows Servers,DC=citadel,DC=local"

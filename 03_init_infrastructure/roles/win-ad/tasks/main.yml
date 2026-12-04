@@ -1,0 +1,32 @@
+---
+- name: Generate and read 'Domain Admin' password
+  ansible.builtin.set_fact:
+    domain_admin_password: "{{ lookup('ansible.builtin.password', lookup('env', 'HOME') + '/.citadel-creds/domain_admin_pass.txt', length=24, chars=['ascii_letters', 'digits']) }}"
+
+- name: Point DNS at the domain controllers
+  ansible.windows.win_dns_client:
+    adapter_names: "{{ ad_dns_adapters }}"
+    dns_servers: "{{ ad_dns_servers }}"
+  when: ad_set_dns | bool
+
+- name: Join the domain (reboots if required)
+  microsoft.ad.membership:
+    dns_domain_name: "{{ ad_domain }}"
+    domain_admin_user: "{{ ad_join_user }}"
+    domain_admin_password: "{{ domain_admin_password }}"
+    domain_ou_path: "{{ ad_ou_path | default(omit, true) }}"
+    hostname: "{{ ad_new_hostname | default(omit, true) }}"
+    state: domain
+    reboot: true
+
+- name: Refresh facts after the join
+  ansible.builtin.setup:
+    gather_subset: ["!all", "min"]
+
+- name: Verify domain membership
+  ansible.builtin.assert:
+    that:
+      - ansible_windows_domain_member | bool
+      - ansible_windows_domain | lower == ad_domain | lower
+    fail_msg: "{{ inventory_hostname }} is not a member of {{ ad_domain }} (reports: {{ ansible_windows_domain }})"
+    success_msg: "{{ inventory_hostname }} is joined to {{ ansible_windows_domain }}"
