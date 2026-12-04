@@ -3,6 +3,9 @@
   hosts: windows
   gather_facts: false
 
+  vars:
+    reboot_after_rename: true
+
   tasks:
     - name: Change hostname
       ansible.windows.win_hostname:
