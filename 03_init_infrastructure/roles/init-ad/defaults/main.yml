@@ -7,3 +7,12 @@ ad_level_mode: WinThreshold
 ad_install_dns: true
 ad_subnets: # used to create reverse lookup zones
   - 192.168.0.0/24
+
+# OU related
+ad_domain_dn: "DC={{ ad_dns_domain_name.split('.') | join(',DC=') }}"   # -> DC=citadel,DC=local
+
+# Parents must come before their children.
+# "parent" is the DN under the domain root, without the DC= part.
+ad_ous:
+  - name: Groups
+    description: Security groups

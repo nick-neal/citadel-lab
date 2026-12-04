@@ -7,3 +7,17 @@ ad_install_dns: true
 ad_subnets: # used to create reverse lookup zones
   - 10.100.0.0/24
   - 172.20.0.0/24
+
+ad_ous:
+  - name: Servers
+    description: Member servers
+  - name: Windows
+    parent: OU=Servers
+    description: Windows member servers
+  - name: Linux
+    parent: OU=Servers
+    description: Linux hosts joined with realmd
+  - name: Workstations
+    description: User workstations
+  - name: Groups
+    description: Security groups

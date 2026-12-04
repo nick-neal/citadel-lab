@@ -70,4 +70,14 @@
   loop: "{{ groups['all'] }}"
   when: ad_install_dns
 
+- name: Ensure OUs exist
+  microsoft.ad.ou:
+    name: "{{ item.name }}"
+    path: "{{ (item.parent ~ ',' ~ ad_domain_dn) if item.parent is defined else ad_domain_dn }}"
+    description: "{{ item.description | default(omit) }}"
+    protect_from_deletion: "{{ item.protected | default(true) }}"
+    state: present
+  loop: "{{ ad_ous }}"
+  loop_control:
+    label: "{{ 'OU=' ~ item.name ~ (',' ~ item.parent if item.parent is defined else '') ~ ',' ~ ad_domain_dn }}"
 
