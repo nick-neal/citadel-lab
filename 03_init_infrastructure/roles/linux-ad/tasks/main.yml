@@ -35,22 +35,45 @@
     enabled: true
 
 # -------------------------------------------------------------------- join
-- name: Send citadel.local lookups to the domain controller
-  ansible.builtin.copy:
-    dest: /etc/systemd/resolved.conf.d/ad.conf
-    mode: "0644"
-    content: |
-      [Resolve]
-      DNS={{ ad_ip_address }}
-      Domains={{ ad_domain }}
-  register: ad_resolved
-  when: ansible_facts['service_mgr'] == 'systemd'
+- name: Gather service facts
+  ansible.builtin.service_facts:
 
-- name: Restart systemd-resolved
-  ansible.builtin.service:
-    name: systemd-resolved
-    state: restarted
-  when: ad_resolved is changed
+- name: Send AD lookups to the domain controller (systemd-resolved)
+  when: ansible_facts.services['systemd-resolved.service'].state | default('') == 'running'
+  block:
+    - name: Create resolved drop-in directory
+      ansible.builtin.file:
+        path: /etc/systemd/resolved.conf.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Write AD DNS drop-in
+      ansible.builtin.copy:
+        dest: /etc/systemd/resolved.conf.d/ad.conf
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          # Managed by Ansible
+          [Resolve]
+          DNS={{ ad_dns_servers | join(' ') }}
+          Domains={{ ad_domain }}
+      register: ad_resolved
+
+    - name: Restart systemd-resolved  # noqa: no-handler (must apply before realm discover)
+      ansible.builtin.service:
+        name: systemd-resolved
+        state: restarted
+      when: ad_resolved is changed
+
+- name: Note hosts where systemd-resolved is not managing DNS
+  ansible.builtin.debug:
+    msg: >-
+      systemd-resolved is not running on {{ inventory_hostname }}; DNS was not changed.
+      Point /etc/resolv.conf (or NetworkManager/netplan) at {{ ad_dns_servers | join(', ') }}.
+  when: ansible_facts.services['systemd-resolved.service'].state | default('') != 'running'
 
 - name: Confirm the domain is discoverable
   ansible.builtin.command:
