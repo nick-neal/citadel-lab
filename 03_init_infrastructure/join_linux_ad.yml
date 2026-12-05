@@ -1,0 +1,6 @@
+---
+- name: Join Windows hosts to Active Directory
+  hosts: linux
+  roles:
+    - linux-ad
+
