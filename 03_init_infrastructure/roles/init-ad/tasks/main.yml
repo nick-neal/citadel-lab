@@ -81,3 +81,26 @@
   loop_control:
     label: "{{ 'OU=' ~ item.name ~ (',' ~ item.parent if item.parent is defined else '') ~ ',' ~ ad_domain_dn }}"
 
+- name: Ensure Linux access groups exist
+  microsoft.ad.group:
+    name: "{{ item.name }}"
+    path: "OU=Groups,{{ ad_domain_dn }}"
+    scope: global
+    category: security
+    description: "{{ item.description }}"
+    state: present
+  loop:
+    - name: linux-admins
+      description: Login and sudo on Linux hosts
+    - name: linux-users
+      description: Login on Linux hosts
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Add Domain Admins to linux-admins
+  microsoft.ad.group:
+    name: linux-admins
+    members:
+      add:
+        - Domain Admins
+    state: present

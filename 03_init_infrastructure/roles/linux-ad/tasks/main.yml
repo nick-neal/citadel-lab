@@ -1,0 +1,149 @@
+---
+- name: Generate and read 'Domain Admin' password
+  ansible.builtin.set_fact:
+    domain_admin_password: "{{ lookup('ansible.builtin.password', lookup('env', 'HOME') + '/.citadel-creds/domain_admin_pass.txt', length=24, chars=['ascii_letters', 'digits']) }}"
+
+- name: Check the OS is supported
+  ansible.builtin.assert:
+    that: ansible_os_family in ["Debian"]
+    fail_msg: "Unsupported OS family: {{ ansible_os_family }}"
+
+- name: Warn about long hostnames
+  ansible.builtin.assert:
+    that: ansible_hostname | length <= 15
+    fail_msg: >-
+      Hostname '{{ ansible_hostname }}' is longer than 15 characters; AD will truncate
+      the computer account name. Rename the host first.
+
+# ---------------------------------------------------------------- packages
+- name: Update apt cache
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Install realmd, SSSD and Kerberos tooling
+  ansible.builtin.package:
+    name: "{{ ad_packages }}"
+    state: present
+  environment:
+    DEBIAN_FRONTEND: noninteractive   # stops krb5-user from prompting
+
+- name: Keep the clock in sync (Kerberos needs < 5 min skew)
+  ansible.builtin.service:
+    name: "chrony"
+    state: started
+    enabled: true
+
+# -------------------------------------------------------------------- join
+- name: Confirm the domain is discoverable
+  ansible.builtin.command:
+    argv: [realm, discover, "{{ ad_domain }}"]
+  changed_when: false
+
+- name: Check current realm membership
+  ansible.builtin.command:
+    argv: [realm, list, --name-only]
+  register: ad_realm_list
+  changed_when: false
+
+- name: Join the domain
+  when: (ad_domain | lower) not in (ad_realm_list.stdout_lines | map('lower') | list)
+  block:
+    - name: Run realm join
+      ansible.builtin.command:
+        argv: >-
+          {{ ['realm', 'join', '--user=' ~ ad_join_user]
+              + (['--computer-ou=' ~ ad_ou_path] if ad_ou_path else [])
+              + [ad_domain] }}
+        stdin: "{{ domain_admin_password }}"
+      register: ad_join_result
+      changed_when: true
+      no_log: true
+      notify: Restart sssd
+  rescue:
+    - name: Report join failure
+      ansible.builtin.fail:
+        msg: "realm join failed: {{ ad_join_result.stderr | default('unknown error') }}"
+
+# -------------------------------------------------------------- sssd.conf
+- name: Configure SSSD
+  community.general.ini_file:
+    path: /etc/sssd/sssd.conf
+    section: "domain/{{ ad_domain }}"
+    option: "{{ item.option }}"
+    value: "{{ item.value }}"
+    mode: "0600"
+    owner: root
+    group: root
+  loop:
+    - option: use_fully_qualified_names
+      value: "{{ ad_use_fqdn_names | ternary('True', 'False') }}"
+    - option: fallback_homedir
+      value: "{{ ad_use_fqdn_names | ternary('/home/%u@%d', '/home/%u') }}"
+    - option: access_provider
+      value: "{{ (ad_allowed_groups | length > 0) | ternary('simple', 'ad') }}"
+    - option: simple_allow_groups
+      value: "{{ ad_allowed_groups | join(', ') }}"
+  when: item.option != 'simple_allow_groups' or ad_allowed_groups | length > 0
+  loop_control:
+    label: "{{ item.option }}"
+  notify: Restart sssd
+
+- name: Remove group allow-list when all users are permitted
+  community.general.ini_file:
+    path: /etc/sssd/sssd.conf
+    section: "domain/{{ ad_domain }}"
+    option: simple_allow_groups
+    state: absent
+    mode: "0600"
+  when: ad_allowed_groups | length == 0
+  notify: Restart sssd
+
+# ---------------------------------------------------- home dir creation
+- name: Enable home directory creation (Debian family)
+  when: ansible_os_family == "Debian"
+  block:
+    - name: Check for pam_mkhomedir
+      ansible.builtin.command: grep -q pam_mkhomedir /etc/pam.d/common-session
+      register: ad_mkhomedir
+      changed_when: false
+      failed_when: ad_mkhomedir.rc > 1
+
+    - name: Enable pam_mkhomedir
+      ansible.builtin.command: pam-auth-update --enable mkhomedir
+      when: ad_mkhomedir.rc != 0
+      changed_when: true
+
+# ------------------------------------------------------------------- sudo
+- name: Grant sudo to AD groups
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/ad-groups
+    mode: "0440"
+    owner: root
+    group: root
+    validate: visudo -cf %s
+    content: |
+      # Managed by Ansible
+      {% for g in ad_sudo_groups %}
+      %{{ (ad_use_fqdn_names | ternary(g ~ '@' ~ ad_domain, g)) | replace(' ', '\\ ') }} ALL=(ALL) ALL
+      {% endfor %}
+  when: ad_sudo_groups | length > 0
+
+# ----------------------------------------------------------------- verify
+- name: Apply pending SSSD changes
+  ansible.builtin.meta: flush_handlers
+
+- name: Verify a domain account resolves
+  ansible.builtin.command:
+    argv:
+      - id
+      - "{{ ad_use_fqdn_names | ternary(ad_join_user ~ '@' ~ ad_domain, ad_join_user) }}"
+  register: ad_id_check
+  retries: 5
+  delay: 3
+  until: ad_id_check.rc == 0
+  changed_when: false
+
+- name: Show result
+  ansible.builtin.debug:
+    msg: "{{ inventory_hostname }} joined {{ ad_domain }} — {{ ad_id_check.stdout }}"

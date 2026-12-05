@@ -37,14 +37,14 @@
     reboot_timeout: 900
   when: ad_join.reboot_required | default(false)
 
-- name: Refresh facts after the join
+- name: Refresh domain facts after the join
   ansible.builtin.setup:
-    gather_subset: ["!all", "min"]
+    gather_subset: ["!all", "windows_domain"]
 
 - name: Verify domain membership
   ansible.builtin.assert:
     that:
-      - ansible_windows_domain_member | bool
-      - ansible_windows_domain | lower == ad_domain | lower
-    fail_msg: "{{ inventory_hostname }} is not a member of {{ ad_domain }} (reports: {{ ansible_windows_domain }})"
-    success_msg: "{{ inventory_hostname }} is joined to {{ ansible_windows_domain }}"
+      - ansible_facts['windows_domain_member'] | bool
+      - ansible_facts['windows_domain'] | lower == ad_domain | lower
+    fail_msg: "{{ inventory_hostname }} is not a member of {{ ad_domain }} (reports: {{ ansible_facts['windows_domain'] }})"
+    success_msg: "{{ inventory_hostname }} is joined to {{ ansible_facts['windows_domain'] }}"

@@ -1,0 +1,9 @@
+ad_domain: citadel.local
+ad_ou_path: "OU=Linux,OU=Servers,DC=citadel,dc=local"
+
+ad_allowed_groups:
+  - linux-admins
+  - linux-users
+
+ad_sudo_groups:
+  - linux-admins

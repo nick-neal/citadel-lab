@@ -1,0 +1,31 @@
+ad_domain: citadel.local
+ad_join_user: administrator
+
+# Leave empty ("") to use the default Computers container.
+ad_ou_path: "OU=Computers,DC=citadel,dc=local"
+
+# false -> log in as "jdoe";  true -> log in as "jdoe@corp.example.com"
+ad_use_fqdn_names: false
+
+# AD groups allowed to log in. Empty list ([]) = every domain user may log in.
+ad_allowed_groups:
+  - linux-admins
+  - linux-users
+
+# AD groups granted full sudo. Empty list ([]) = no sudo rule is written.
+ad_sudo_groups:
+  - linux-admins
+
+ad_packages:
+  - realmd
+  - sssd
+  - sssd-tools
+  - libnss-sss
+  - libpam-sss
+  - adcli
+  - samba-common-bin
+  - oddjob
+  - oddjob-mkhomedir
+  - packagekit
+  - krb5-user
+  - chrony
