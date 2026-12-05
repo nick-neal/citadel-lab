@@ -78,6 +78,10 @@
 - name: Confirm the domain is discoverable
   ansible.builtin.command:
     argv: [realm, discover, "{{ ad_domain }}"]
+  register: ad_discover
+  retries: 5
+  delay: 5
+  until: ad_discover.rc == 0
   changed_when: false
 
 - name: Check current realm membership
@@ -92,7 +96,7 @@
     - name: Run realm join
       ansible.builtin.command:
         argv: >-
-          {{ ['realm', 'join', '--user=' ~ ad_join_user]
+          {{ ['realm', 'join', '-v', '--user=' ~ ad_join_user]
               + (['--computer-ou=' ~ ad_ou_path] if ad_ou_path else [])
               + [ad_domain] }}
         stdin: "{{ domain_admin_password }}"
@@ -101,9 +105,12 @@
       no_log: true
       notify: Restart sssd
   rescue:
-    - name: Report join failure
-      ansible.builtin.fail:
-        msg: "realm join failed: {{ ad_join_result.stderr | default('unknown error') }}"
+      - name: Report join failure
+        ansible.builtin.fail:
+          msg: |
+            realm join failed:
+            {{ ad_join_result.stdout | default('') }}
+            {{ ad_join_result.stderr | default('') }}
 
 # -------------------------------------------------------------- sssd.conf
 - name: Configure SSSD
