@@ -35,6 +35,23 @@
     enabled: true
 
 # -------------------------------------------------------------------- join
+- name: Send citadel.local lookups to the domain controller
+  ansible.builtin.copy:
+    dest: /etc/systemd/resolved.conf.d/ad.conf
+    mode: "0644"
+    content: |
+      [Resolve]
+      DNS={{ ad_ip_address }}
+      Domains={{ ad_domain }}
+  register: ad_resolved
+  when: ansible_facts['service_mgr'] == 'systemd'
+
+- name: Restart systemd-resolved
+  ansible.builtin.service:
+    name: systemd-resolved
+    state: restarted
+  when: ad_resolved is changed
+
 - name: Confirm the domain is discoverable
   ansible.builtin.command:
     argv: [realm, discover, "{{ ad_domain }}"]
