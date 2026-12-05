@@ -1,0 +1,27 @@
+- name: Fix SSH for Linux
+  hosts: linux
+  gather_facts: false
+
+  handlers:
+    - name: Restart sshd
+      ansible.builtin.service:
+        name: "{{ (ansible_facts['os_family'] == 'Debian') | ternary('ssh', 'sshd') }}"
+        state: restarted
+
+  tasks:
+    - name: Allow password auth, keep root on keys only
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/01-password-auth.conf
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          # Managed by Ansible
+          # Sorted before 50-cloud-init.conf: sshd uses the first value it reads.
+          PasswordAuthentication yes
+          PermitRootLogin prohibit-password
+      notify: Restart sshd
+
+    - name: Check the sshd config is valid
+      ansible.builtin.command: /usr/sbin/sshd -t
+      changed_when: false
