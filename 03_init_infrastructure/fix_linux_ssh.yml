@@ -1,6 +1,6 @@
 - name: Fix SSH for Linux
   hosts: linux
-  gather_facts: false
+  gather_facts: true
 
   handlers:
     - name: Restart sshd
