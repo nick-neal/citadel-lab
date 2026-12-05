@@ -75,6 +75,13 @@
       Point /etc/resolv.conf (or NetworkManager/netplan) at {{ ad_dns_servers | join(', ') }}.
   when: ansible_facts.services['systemd-resolved.service'].state | default('') != 'running'
 
+- name: Check the AD DNS servers are set
+  ansible.builtin.assert:
+    that:
+      - ad_dns_servers | length > 0
+      - ad_dns_servers | select('match', '^[0-9a-fA-F:.]+$') | list | length == ad_dns_servers | length
+    fail_msg: "Set ad_dns_servers to the domain controller IP(s), e.g. [10.100.0.2]"
+
 - name: Confirm the domain is discoverable
   ansible.builtin.command:
     argv: [realm, discover, "{{ ad_domain }}"]
